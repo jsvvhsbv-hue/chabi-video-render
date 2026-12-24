@@ -1,0 +1,33 @@
+name: Render video
+on:
+  workflow_dispatch:
+    inputs:
+      zip:
+        description: "ZIP file name"
+        default: "chabi-part1.zip"
+        required: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        env:
+          ZIP: ${{ inputs.zip }}
+        run: unzip -o "$ZIP" -d project
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Render
+        working-directory: project
+        run: |
+          npm ci
+          pip install numpy
+          python3 scripts/make_audio.py
+          npx remotion browser ensure
+          npm run render
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: project/out/*.mp4
